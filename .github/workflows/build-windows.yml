@@ -1,0 +1,31 @@
+name: Build TURBOSLOT for Windows
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Publish standalone Windows app
+        run: dotnet publish TurboSlot/TurboSlot.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+      - name: Package
+        shell: pwsh
+        run: Compress-Archive -Path "TurboSlot/bin/Release/net8.0-windows/win-x64/publish/*" -DestinationPath "TURBOSLOT-WINDOWS-x64.zip"
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TURBOSLOT-WINDOWS-x64
+          path: TURBOSLOT-WINDOWS-x64.zip
+          if-no-files-found: error
